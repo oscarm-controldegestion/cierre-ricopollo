@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cierre del local Ricopollo</title>
+<meta name="claude:search" content="Lista de chequeo para el cierre diario de un local de comida y hoja de inventario de insumos de producción. En el cierre cada punto se responde con Sí o No y se anota cuánto queda, y la página arma un mensaje para copiar o abrir en WhatsApp; en el inventario se anota la cantidad de cada insumo y la página arma un PDF para compartir. Es una sola columna pensada para el teléfono, sin usuario ni clave, con los colores naranja y crema del local. También se le dice checklist de cierre, conteo de cierre o inventario de cocina.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#D5552A">
+<link id="icono" rel="icon" type="image/png" href="data:,">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Plan: hoja de control de una columna para el teléfono, con dos vistas (cierre del día e inventario de insumos).
+     Cada punto es una fila con dos botones grandes (Sí / No) y cada producto una fila con su casilla de número;
+     abajo queda fija una barra con el avance y el botón que arma el mensaje o el PDF.
+     Colores de la marca: crema de fondo, naranja para la marca y las pestañas, tinta café para los botones. */
+  --fondo: #FFF8E8;
+  --panel: #FFFFFF;
+  --tinta: #2B1D16;
+  --tinta-suave: #66564A;
+  --linea: #E3D5B8;
+  --marca: #D5552A;
+  --acento: #B4431B;
+  --sobre-acento: #FFFFFF;
+  --boton: #2B1D16;
+  --sobre-boton: #FFF8E8;
+  /* Colores de estado (aparte de la marca): sí, no y falta responder */
+  --si-fuerte: #1A7548;
+  --sobre-si: #FFFFFF;
+  --no-fuerte: #B4261D;
+  --sobre-no: #FFFFFF;
+  --no-suave: #FBE3DF;
+  --falta: #8A5700;
+  --falta-suave: #FFEFC2;
+  --f-titulo: "Barlow Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --f-texto: "Atkinson Hyperlegible", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --fondo: #1C1410;
+    --panel: #2A1F19;
+    --tinta: #F7EDE0;
+    --tinta-suave: #C4B2A1;
+    --linea: #45342A;
+    --marca: #E0683C;
+    --acento: #F1B946;
+    --sobre-acento: #2B1D16;
+    --boton: #FFEFCB;
+    --sobre-boton: #2B1D16;
+    --si-fuerte: #58C48D;
+    --sobre-si: #08200F;
+    --no-fuerte: #FF8E84;
+    --sobre-no: #2B0906;
+    --no-suave: #40201B;
+    --falta: #F0C267;
+    --falta-suave: #3A2D10;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --fondo: #1C1410;
+  --panel: #2A1F19;
+  --tinta: #F7EDE0;
+  --tinta-suave: #C4B2A1;
+  --linea: #45342A;
+  --marca: #E0683C;
+  --acento: #F1B946;
+  --sobre-acento: #2B1D16;
+  --boton: #FFEFCB;
+  --sobre-boton: #2B1D16;
+  --si-fuerte: #58C48D;
+  --sobre-si: #08200F;
+  --no-fuerte: #FF8E84;
+  --sobre-no: #2B0906;
+  --no-suave: #40201B;
+  --falta: #F0C267;
+  --falta-suave: #3A2D10;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--fondo);
+  color: var(--tinta);
+  font: 400 17px/1.35 var(--f-texto);
+}
+:focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }
+.oculto {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap;
+}
+
+.hoja {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 16px 16px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+/* Encabezado */
+.cabeza { display: flex; flex-direction: column; gap: 12px; }
+.marca {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 4px solid var(--marca);
+}
+.logo {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border: 1px solid var(--linea);
+  border-radius: 12px;
+  background: #FFFFFF;
+}
+h1 {
+  margin: 0;
+  font: 700 36px/1 var(--f-titulo);
+  letter-spacing: .01em;
+  text-wrap: balance;
+}
+.fecha { margin: 3px 0 0; color: var(--tinta-suave); font-size: 16px; }
+.guia { margin: 0; max-width: 46ch; }
+.vistas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  overflow: hidden;
+  border: 1.5px solid var(--acento);
+  border-radius: 12px;
+}
+.vista {
+  min-height: 50px;
+  padding: 8px 10px;
+  border: 0;
+  background: var(--panel);
+  color: var(--acento);
+  font: 700 16px/1.15 var(--f-texto);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.vista[aria-pressed="true"] { background: var(--acento); color: var(--sobre-acento); }
+.vista:focus-visible { outline-offset: -4px; outline-color: var(--tinta); }
+.campo { display: flex; flex-direction: column; gap: 6px; font-weight: 700; font-size: 16px; }
+input[type="text"], textarea {
+  width: 100%;
+  padding: 12px;
+  border: 1.5px solid var(--linea);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--tinta);
+  font: 400 17px/1.35 var(--f-texto);
+}
+textarea { resize: vertical; }
+::placeholder { color: var(--tinta-suave); opacity: 1; }
+.campo.pendiente input { border-color: var(--falta); background: var(--falta-suave); }
+
+/* Secciones y filas */
+.cuerpo { display: flex; flex-direction: column; gap: 22px; }
+.seccion h2 {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin: 0;
+  padding: 0 2px 6px;
+  border-bottom: 3px solid var(--marca);
+  font: 700 21px/1.1 var(--f-titulo);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.cuenta {
+  font: 700 15px/1 var(--f-texto);
+  letter-spacing: 0;
+  color: var(--tinta-suave);
+  font-variant-numeric: tabular-nums;
+}
+.nota-seccion {
+  margin: 0;
+  padding: 10px 12px;
+  background: var(--panel);
+  border: 1px solid var(--linea);
+  border-top: 0;
+  border-bottom: 0;
+  color: var(--tinta-suave);
+  font-size: 15px;
+}
+.puntos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: var(--panel);
+  border: 1px solid var(--linea);
+  border-top: 0;
+  border-radius: 0 0 12px 12px;
+}
+.nota-seccion + .puntos { border-top: 1px solid var(--linea); }
+.punto {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 12px;
+  align-items: center;
+  padding: 12px 12px 12px 10px;
+  border-left: 5px solid transparent;
+}
+.inventario .punto { padding-top: 8px; padding-bottom: 8px; }
+.punto + .punto { border-top: 1px solid var(--linea); }
+.punto[data-r="si"], .punto[data-r="ok"] { border-left-color: var(--si-fuerte); }
+.punto[data-r="no"] { border-left-color: var(--no-fuerte); background: var(--no-suave); }
+.punto.pendiente { border-left-color: var(--falta); background: var(--falta-suave); }
+.titulo { display: block; overflow-wrap: anywhere; }
+.ayuda { display: block; margin-top: 2px; color: var(--tinta-suave); font-size: 14.5px; }
+.aviso-falta { display: none; margin-top: 2px; color: var(--falta); font-weight: 700; font-size: 14.5px; }
+.pendiente .aviso-falta { display: block; }
+.sn { display: flex; gap: 6px; }
+.op {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 64px;
+  min-height: 48px;
+  padding: 0 10px;
+  border: 1.5px solid var(--linea);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--tinta);
+  font: 700 17px/1 var(--f-texto);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.op svg { flex: none; width: 16px; height: 16px; opacity: .45; }
+.op[aria-pressed="true"] svg { opacity: 1; }
+.op.si[aria-pressed="true"] { background: var(--si-fuerte); border-color: var(--si-fuerte); color: var(--sobre-si); }
+.op.no[aria-pressed="true"] { background: var(--no-fuerte); border-color: var(--no-fuerte); color: var(--sobre-no); }
+.detalle { grid-column: 1 / -1; }
+
+/* Casillas de número */
+.casillas { display: flex; align-items: center; gap: 10px; }
+.casilla { display: flex; align-items: center; gap: 6px; }
+.casilla input {
+  width: 74px;
+  min-height: 48px;
+  padding: 8px 6px;
+  text-align: center;
+  font-size: 19px;
+  font-variant-numeric: tabular-nums;
+}
+.inventario .casilla input { min-height: 44px; }
+.parte { font-weight: 700; }
+.unidad { min-width: 4.7em; color: var(--tinta-suave); font-size: 14.5px; }
+
+/* Observaciones y borrar */
+.extra { display: flex; flex-direction: column; gap: 6px; }
+.enlace {
+  align-self: flex-start;
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  color: var(--tinta-suave);
+  font: 400 15.5px/1.3 var(--f-texto);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Mensaje o PDF listo */
+.resultado {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  background: var(--panel);
+  border: 1px solid var(--linea);
+  border-top: 4px solid var(--marca);
+  border-radius: 0 0 12px 12px;
+}
+.resultado h2 { margin: 0; font: 700 26px/1.1 var(--f-titulo); letter-spacing: .02em; }
+.bloque { display: flex; flex-direction: column; gap: 12px; }
+.archivo { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+#mensaje { background: var(--fondo); font-size: 16px; }
+.acciones { display: flex; flex-wrap: wrap; gap: 10px; }
+.acciones .boton { flex: 1 1 150px; }
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 50px;
+  padding: 0 18px;
+  border: 1.5px solid var(--boton);
+  border-radius: 12px;
+  font: 700 17px/1.1 var(--f-texto);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.boton.principal { background: var(--boton); color: var(--sobre-boton); }
+.boton.secundario { background: var(--panel); color: var(--tinta); }
+.nota { margin: 0; color: var(--tinta-suave); font-size: 15px; }
+.aviso { margin: 0; min-height: 1.35em; font-weight: 700; color: var(--si-fuerte); }
+.aviso.mal { color: var(--falta); }
+
+/* Barra fija de avance */
+.barra {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 -16px;
+  padding: 10px 16px 12px;
+  background: var(--panel);
+  border-top: 1px solid var(--linea);
+  box-shadow: 0 -6px 16px -12px rgb(0 0 0 / .35);
+}
+.avance { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.avance-linea { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+#avance-texto { font-weight: 700; font-variant-numeric: tabular-nums; }
+#avance-texto.falta { color: var(--falta); }
+.pildora {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  background: var(--no-suave);
+  color: var(--no-fuerte);
+  font: 700 14px/1.2 var(--f-texto);
+}
+.riel { height: 6px; overflow: hidden; border-radius: 3px; background: var(--linea); }
+#riel-lleno { width: 0; height: 100%; border-radius: 3px; background: var(--si-fuerte); }
+.barra .boton { flex: none; }
+
+@media (max-width: 349px) {
+  .punto { grid-template-columns: minmax(0, 1fr); }
+  .op { flex: 1; }
+  .barra { flex-wrap: wrap; }
+  .barra .boton { flex: 1 1 100%; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .op, .punto { transition: background-color .12s ease, border-color .12s ease; }
+  #riel-lleno { transition: width .2s ease; }
+}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+<main class="hoja">
+
+  <header class="cabeza">
+    <div class="marca">
+      <img class="logo" id="logo" alt="Ricopollo" width="56" height="56">
+      <div>
+        <h1>Cierre del local</h1>
+        <p class="fecha" id="fecha-hoy"></p>
+      </div>
+    </div>
+    <div class="vistas" role="group" aria-label="Qué va a anotar">
+      <button type="button" class="vista" id="ver-cierre" data-vista="cierre" aria-pressed="true">Cierre del día</button>
+      <button type="button" class="vista" id="ver-inventario" data-vista="inventario" aria-pressed="false">Inventario de insumos</button>
+    </div>
+    <p class="guia" id="guia"></p>
+    <div class="campo" id="campo-nombre">
+      <label for="nombre">¿Quién revisa?</label>
+      <input type="text" id="nombre" maxlength="40" autocomplete="off" autocapitalize="words" placeholder="Su nombre">
+      <span class="aviso-falta">Falta el nombre</span>
+    </div>
+  </header>
+
+  <div id="lista"></div>
+
+  <button type="button" class="enlace" id="reiniciar">Borrar respuestas y empezar de nuevo</button>
+
+  <section class="resultado" id="resultado" aria-labelledby="h-resultado" hidden>
+    <h2 id="h-resultado">Mensaje para el grupo</h2>
+    <div class="bloque" id="res-pdf" hidden>
+      <p class="archivo" id="pdf-nombre"></p>
+      <div class="acciones">
+        <button type="button" class="boton principal" id="compartir" hidden>Compartir PDF</button>
+        <a class="boton principal" id="descargar" href="#" download>Descargar PDF</a>
+      </div>
+      <p class="nota">Mándelo por WhatsApp al grupo, como documento.</p>
+      <button type="button" class="enlace" id="como-texto">Mandarlo como mensaje de texto</button>
+    </div>
+    <div class="bloque" id="res-mensaje">
+      <label class="oculto" for="mensaje">Texto del mensaje</label>
+      <textarea id="mensaje" rows="12" readonly></textarea>
+      <div class="acciones">
+        <button type="button" class="boton principal" id="copiar">Copiar mensaje</button>
+        <a class="boton secundario" id="abrir" href="https://wa.me/" target="_blank" rel="noopener">Abrir WhatsApp</a>
+      </div>
+      <p class="nota">Al abrir WhatsApp se elige el grupo y se envía. Esta página no envía nada sola.</p>
+    </div>
+    <p class="aviso" id="aviso" role="status" aria-live="polite"></p>
+  </section>
+
+  <footer class="barra">
+    <div class="avance">
+      <div class="avance-linea">
+        <span id="avance-texto" role="status" aria-live="polite"></span>
+        <span class="pildora" id="avance-no" hidden></span>
+      </div>
+      <div class="riel" aria-hidden="true"><div id="riel-lleno"></div></div>
+    </div>
+    <button type="button" class="boton principal" id="crear">Crear mensaje</button>
+  </footer>
+
+</main>
+
+<script>
+/* Para agregar, quitar o cambiar puntos o productos, editar solo esta lista.
+   vista: 'cierre' (se hace todos los días; todo es obligatorio; sale como mensaje para el grupo) o
+          'inventario' (insumos; lo que queda en blanco sale como sin contar; sale como PDF).
+   Sección con "puntos": cada punto se responde Sí o No.
+     id (sin espacios, no se repite), texto (va tal cual al mensaje), ayuda (opcional, solo se ve en la página),
+     detalle: 'siempre' deja el cuadro de texto a la vista aunque se responda Sí.
+   Sección con "conteo": cada producto pide un número.
+     unidad (se muestra al lado de la casilla) o partes (por ejemplo A y B, una casilla para cada una). */
+const SECCIONES = [
+  { id: 'cocina', vista: 'cierre', nombre: 'Cocina', puntos: [
+    { id: 'gas', texto: 'Gas cortado' },
+    { id: 'freidoras', texto: 'Freidoras apagadas' },
+    { id: 'equipos', texto: 'Horno, extractor y equipos que no se usan, apagados' },
+    { id: 'microondas', texto: 'Microondas revisado, sin producto adentro', ayuda: 'Idealmente desenchufado.' },
+  ] },
+  { id: 'frio', vista: 'cierre', nombre: 'Frío', puntos: [
+    { id: 'frio-enchufado', texto: 'Refrigeradores y cooler enchufados' },
+    { id: 'frio-funciona', texto: 'Refrigeradores y cooler funcionando', ayuda: 'Que estén enfriando.' },
+    { id: 'frio-cerrado', texto: 'Máquinas de frío bien cerradas' },
+    { id: 'cooler-luz', texto: 'Luz de los cooler apagada' },
+    { id: 'helados', texto: 'Máquina de helados adentro del local y enchufada' },
+  ] },
+  { id: 'salon', vista: 'cierre', nombre: 'Salón y caja', puntos: [
+    { id: 'sillas', texto: 'Sillas guardadas' },
+    { id: 'basureros', texto: 'Basureros guardados' },
+    { id: 'pago', texto: 'Máquinas de pago enchufadas y cargando' },
+    { id: 'fudo', texto: 'Ventas de Fudo cerradas, sin pedidos abiertos' },
+  ] },
+  { id: 'conteo', vista: 'cierre', nombre: 'Lo que queda', nota: 'Anote un número en cada casilla. Si no queda, ponga 0. A es lo de hoy y B lo de días anteriores.', conteo: [
+    { id: 'pollo-crudo', texto: 'Pollo crudo', unidad: 'unidades', ayuda: 'Total: cajas más sueltos.' },
+    { id: 'costillar-crudo', texto: 'Costillar crudo', unidad: 'tiras' },
+    { id: 'marinado', texto: 'Pollo marinado', partes: ['A', 'B'] },
+    { id: 'arroz', texto: 'Arroz', partes: ['A', 'B'] },
+    { id: 'pollo-entero', texto: 'Pollo asado entero', unidad: 'unidades' },
+    { id: 'pollo-medio', texto: 'Medio pollo', unidad: 'unidades' },
+    { id: 'colacion', texto: 'Colación de pollo', unidad: 'unidades' },
+    { id: 'costillar', texto: 'Costillar asado', unidad: 'porciones' },
+    { id: 'papa', texto: 'Papa', unidad: 'kg' },
+  ] },
+  { id: 'avisos', vista: 'cierre', nombre: 'Avisos al grupo', puntos: [
+    { id: 'faltantes', texto: 'Productos que pueden faltar mañana revisados y pedidos a administración', detalle: 'siempre', pregunta: '¿Qué falta o qué se pidió?' },
+    { id: 'medidor', texto: 'Foto del medidor de gas enviada al grupo' },
+  ] },
+
+  { id: 'abarrotes', vista: 'inventario', nombre: 'Abarrotes y aceites', conteo: [
+    { id: 'i-arroz', texto: 'Arroz crudo', unidad: 'kg' },
+    { id: 'i-papa-bolsa', texto: 'Papa en bolsa (2,5 kg)', unidad: 'bolsas' },
+    { id: 'i-aceite-freir', texto: 'Aceite de freír (bidón 10 L)', unidad: 'bidones' },
+    { id: 'i-aceite-arroz', texto: 'Aceite para arroz', unidad: 'litros' },
+    { id: 'i-soya', texto: 'Soya (bidón 5 L)', unidad: 'bidones' },
+    { id: 'i-sal-fina', texto: 'Sal fina', unidad: 'kg' },
+    { id: 'i-sal-parrillera', texto: 'Sal parrillera', unidad: 'kg' },
+    { id: 'i-mostaza', texto: 'Mostaza', unidad: 'unidades' },
+    { id: 'i-mayonesa', texto: 'Mayonesa', unidad: 'unidades' },
+    { id: 'i-ketchup', texto: 'Ketchup', unidad: 'unidades' },
+    { id: 'i-bbq', texto: 'BBQ', unidad: 'unidades' },
+    { id: 'i-aji', texto: 'Ají en crema', unidad: 'unidades' },
+    { id: 'i-cerveza', texto: 'Cerveza para el marinado', unidad: 'latas' },
+  ] },
+  { id: 'verduras', vista: 'inventario', nombre: 'Verduras', conteo: [
+    { id: 'i-ajo', texto: 'Ajo', unidad: 'kg' },
+    { id: 'i-cilantro', texto: 'Cilantro', unidad: 'kg' },
+    { id: 'i-zanahoria', texto: 'Zanahoria (bolsas congeladas)', unidad: 'bolsas' },
+    { id: 'i-lechuga', texto: 'Lechuga o escarola', unidad: 'unidades' },
+    { id: 'i-tomate', texto: 'Tomate', unidad: 'kg' },
+    { id: 'i-pepino', texto: 'Pepino', unidad: 'unidades' },
+    { id: 'i-limon', texto: 'Limón', unidad: 'kg' },
+    { id: 'i-aceitunas', texto: 'Aceitunas', unidad: 'kg' },
+  ] },
+  { id: 'condimentos', vista: 'inventario', nombre: 'Condimentos del marinado', conteo: [
+    { id: 'i-adobo', texto: 'Polvos de adobo', unidad: 'kg' },
+    { id: 'i-pimenton', texto: 'Pimentón ahumado', unidad: 'kg' },
+    { id: 'i-comino', texto: 'Comino', unidad: 'kg' },
+    { id: 'i-oregano', texto: 'Orégano', unidad: 'kg' },
+    { id: 'i-pimienta', texto: 'Pimienta', unidad: 'kg' },
+    { id: 'i-ajinomoto', texto: 'Ajinomoto', unidad: 'kg' },
+    { id: 'i-ajo-polvo', texto: 'Ajo en polvo', unidad: 'kg' },
+    { id: 'i-cebolla-polvo', texto: 'Cebolla en polvo', unidad: 'kg' },
+  ] },
+  { id: 'envases', vista: 'inventario', nombre: 'Envases', conteo: [
+    { id: 'i-envase-pollo', texto: 'Envase de pollo con tapa', unidad: 'unidades' },
+    { id: 'i-caja-pollo', texto: 'Caja de pollo de cartón', unidad: 'unidades' },
+    { id: 'i-c20', texto: 'Envase de colación C-20', unidad: 'unidades' },
+    { id: 'i-caja-papa-familiar', texto: 'Caja de papa familiar', unidad: 'unidades' },
+    { id: 'i-caja-media-papa', texto: 'Caja de media papa', unidad: 'unidades' },
+    { id: 'i-antigrasa', texto: 'Papel antigrasa para papas', unidad: 'paquetes' },
+    { id: 'i-pote-ensalada', texto: 'Pote de ensalada con tapa', unidad: 'unidades' },
+    { id: 'i-pocillo', texto: 'Pocillo de salsa con tapa', unidad: 'unidades' },
+    { id: 'i-camiseta-grande', texto: 'Bolsa camiseta grande', unidad: 'paquetes' },
+    { id: 'i-camiseta-chica', texto: 'Bolsa camiseta chica', unidad: 'paquetes' },
+    { id: 'i-vacio-grande', texto: 'Bolsa de vacío grande (30x30)', unidad: 'paquetes' },
+    { id: 'i-vacio-chica', texto: 'Bolsa de vacío chica (20x25)', unidad: 'paquetes' },
+    { id: 'i-aluminio', texto: 'Papel aluminio', unidad: 'rollos' },
+    { id: 'i-alusa', texto: 'Alusa', unidad: 'rollos' },
+    { id: 'i-pitilla', texto: 'Pitilla de algodón', unidad: 'conos' },
+    { id: 'i-cubiertos', texto: 'Cubiertos', unidad: 'paquetes' },
+  ] },
+];
+
+/* Texto de cada vista */
+const VISTAS = {
+  cierre: {
+    guia: 'Responda cada punto con Sí o No y anote lo que queda. Al final se arma el mensaje para mandarlo por el grupo.',
+    quien: '¿Quién revisa?',
+    boton: 'Crear mensaje',
+    titulo: 'Mensaje para el grupo',
+  },
+  inventario: {
+    guia: 'Anote cuánto hay de cada insumo. Si no queda, ponga 0; lo que deje en blanco sale como sin contar. Al final se arma un PDF para mandarlo por WhatsApp. El pollo, el costillar, el arroz cocido y la papa se anotan en el cierre del día.',
+    quien: '¿Quién cuenta?',
+    boton: 'Crear PDF',
+    titulo: 'PDF del inventario',
+  },
+};
+
+/* Logo del local, chico, para el encabezado y el PDF */
+const LOGO = 'data:image/png;base64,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';
+const GUARDADO = 'cierre-ricopollo';   // borrador en este teléfono, solo por el día
+
+const seccionesDe = v => SECCIONES.filter(s => s.vista === v);
+const PUNTOS = seccionesDe('cierre').flatMap(s => s.puntos || []);
+const CONTEO = seccionesDe('cierre').flatMap(s => s.conteo || []);       // obligatorio
+const INSUMOS = seccionesDe('inventario').flatMap(s => s.conteo || []);  // se puede dejar en blanco
+const FILAS = [...CONTEO, ...INSUMOS];
+const casillasDe = c => (c.partes ? c.partes.map(p => c.id + '-' + p) : [c.id]);
+const TOTAL = PUNTOS.length + CONTEO.length;
+const NUMERO = /^\d{1,5}([.,]\d{1,3})?$/;   // 12   4,5   46.350
+const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+const UNA = { unidades: 'unidad', bidones: 'bidón', bolsas: 'bolsa', litros: 'litro', latas: 'lata', paquetes: 'paquete', rollos: 'rollo', conos: 'cono', tiras: 'tira', porciones: 'porción' };
+const ICONO_SI = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const ICONO_NO = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+const TEXTO_BORRAR = 'Borrar respuestas y empezar de nuevo';
+
+const $ = id => document.getElementById(id);
+const dos = n => String(n).padStart(2, '0');
+const diaDe = f => `${f.getFullYear()}-${dos(f.getMonth() + 1)}-${dos(f.getDate())}`;
+const movimiento = () => (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
+const estadoNuevo = () => ({
+  dia: diaDe(new Date()), vista: 'cierre', nombre: '',
+  resp: {}, nota: {}, conteo: {},                 // conteo guarda todas las casillas, las del cierre y las del inventario
+  obs: { cierre: '', inventario: '' },
+  creado: { cierre: false, inventario: false },
+  comoTexto: false,                               // inventario: además del PDF, mostrarlo como mensaje de texto
+});
+
+let estado = estadoNuevo();                           // todo lo que la persona respondió
+let intento = { cierre: false, inventario: false };   // ya apretó el botón con algo pendiente
+let pdf = { archivo: null, url: '', nombre: '' };     // último PDF del inventario
+let borrarArmado = 0;
+
+function filaPunto(p) {
+  const pregunta = p.pregunta || '¿Qué pasó?';
+  return `
+    <li class="punto" id="punto-${p.id}" data-id="${p.id}">
+      <div class="texto">
+        <span class="titulo" id="t-${p.id}">${p.texto}</span>
+        ${p.ayuda ? `<span class="ayuda">${p.ayuda}</span>` : ''}
+        <span class="aviso-falta">Falta responder</span>
+      </div>
+      <div class="sn" role="group" aria-labelledby="t-${p.id}">
+        <button type="button" class="op si" id="si-${p.id}" data-v="si" aria-pressed="false">${ICONO_SI}Sí</button>
+        <button type="button" class="op no" id="no-${p.id}" data-v="no" aria-pressed="false">${ICONO_NO}No</button>
+      </div>
+      <div class="detalle" id="detalle-${p.id}" hidden>
+        <label class="oculto" for="nota-${p.id}">${pregunta}</label>
+        <input type="text" id="nota-${p.id}" data-nota="${p.id}" maxlength="140" autocomplete="off" placeholder="${pregunta}">
+      </div>
+    </li>`;
+}
+
+function filaConteo(c) {
+  const casilla = (id, nombre, antes, despues) => `
+        <label class="casilla">${antes}<span class="oculto">${nombre}</span>
+          <input type="text" inputmode="decimal" enterkeyhint="next" id="c-${id}" data-casilla="${id}" maxlength="9" autocomplete="off">${despues}</label>`;
+  const casillas = c.partes
+    ? c.partes.map(p => casilla(c.id + '-' + p, `${c.texto} ${p}`, `<span class="parte" aria-hidden="true">${p}</span>`, '')).join('')
+    : casilla(c.id, `${c.texto}, ${c.unidad}`, '', `<span class="unidad" aria-hidden="true">${c.unidad}</span>`);
+  return `
+    <li class="punto" id="fila-${c.id}" data-fila="${c.id}">
+      <div class="texto">
+        <span class="titulo">${c.texto}</span>
+        ${c.ayuda ? `<span class="ayuda">${c.ayuda}</span>` : ''}
+        <span class="aviso-falta" id="falta-${c.id}">Falta el número</span>
+      </div>
+      <div class="casillas">${casillas}</div>
+    </li>`;
+}
+
+function dibujar() {
+  $('lista').innerHTML = Object.keys(VISTAS).map(v => `
+    <div class="cuerpo ${v}" id="cuerpo-${v}">
+      ${seccionesDe(v).map(s => `
+      <section class="seccion" aria-labelledby="h-${s.id}">
+        <h2 id="h-${s.id}">${s.nombre}<span class="cuenta" id="cuenta-${s.id}"></span></h2>
+        ${s.nota ? `<p class="nota-seccion">${s.nota}</p>` : ''}
+        <ul class="puntos">${(s.puntos || []).map(filaPunto).join('')}${(s.conteo || []).map(filaConteo).join('')}</ul>
+      </section>`).join('')}
+      <section class="extra" aria-label="Observaciones">
+        <div class="campo">
+          <label for="obs-${v}">Observaciones (si hay)</label>
+          <textarea id="obs-${v}" data-obs="${v}" rows="2" maxlength="400" placeholder="Algo más que deba saber administración"></textarea>
+        </div>
+      </section>
+    </div>`).join('');
+}
+
+const valor = id => (estado.conteo[id] || '').trim();
+const filaLista = c => casillasDe(c).every(id => NUMERO.test(valor(id)));
+const malEscrita = c => casillasDe(c).some(id => valor(id) !== '' && !NUMERO.test(valor(id)));
+const hayNombre = () => estado.nombre.trim() !== '';
+const completo = v => (v === 'cierre'
+  ? PUNTOS.every(p => estado.resp[p.id]) && CONTEO.every(filaLista) && hayNombre()
+  : INSUMOS.some(filaLista) && !INSUMOS.some(malEscrita) && hayNombre());
+
+function pintarPunto(p) {
+  const li = $('punto-' + p.id);
+  const r = estado.resp[p.id] || '';
+  if (r) li.dataset.r = r; else delete li.dataset.r;
+  $('si-' + p.id).setAttribute('aria-pressed', String(r === 'si'));
+  $('no-' + p.id).setAttribute('aria-pressed', String(r === 'no'));
+  $('detalle-' + p.id).hidden = !(p.detalle === 'siempre' || r === 'no');
+  const nota = $('nota-' + p.id);
+  if (nota.value !== (estado.nota[p.id] || '')) nota.value = estado.nota[p.id] || '';
+  li.classList.toggle('pendiente', intento.cierre && !r);
+}
+
+function pintarFila(c) {
+  const li = $('fila-' + c.id);
+  for (const id of casillasDe(c)) {
+    const caja = $('c-' + id);
+    if (caja.value !== (estado.conteo[id] || '')) caja.value = estado.conteo[id] || '';
+  }
+  const lista = filaLista(c), mal = malEscrita(c), obligatoria = CONTEO.includes(c);
+  if (lista) li.dataset.r = 'ok'; else delete li.dataset.r;
+  $('falta-' + c.id).textContent = mal ? 'Solo números, por ejemplo 4 o 4,5' : 'Falta el número';
+  li.classList.toggle('pendiente', mal || (obligatoria && intento.cierre && !lista));
+}
+
+function pintarAvance() {
+  const v = estado.vista, t = $('avance-texto');
+  let listos, total, falta = '';
+  if (v === 'cierre') {
+    listos = PUNTOS.filter(p => estado.resp[p.id]).length + CONTEO.filter(filaLista).length;
+    total = TOTAL;
+    const faltan = total - listos;
+    if (intento.cierre && !hayNombre()) falta = 'Falta el nombre de quien revisa';
+    else if (intento.cierre && faltan) falta = faltan === 1 ? 'Falta 1 por completar' : `Faltan ${faltan} por completar`;
+    t.textContent = falta || `${listos} de ${total} listos`;
+  } else {
+    listos = INSUMOS.filter(filaLista).length;
+    total = INSUMOS.length;
+    if (INSUMOS.some(malEscrita)) falta = 'Hay un número mal escrito';
+    else if (intento.inventario && !hayNombre()) falta = 'Falta el nombre de quien cuenta';
+    else if (intento.inventario && !listos) falta = 'Anote al menos un insumo';
+    t.textContent = falta || `${listos} de ${total} contados`;
+  }
+  t.classList.toggle('falta', falta !== '');
+  const enNo = v === 'cierre' ? PUNTOS.filter(p => estado.resp[p.id] === 'no').length : 0;
+  $('avance-no').hidden = enNo === 0;
+  $('avance-no').textContent = `${enNo} en No`;
+  $('riel-lleno').style.width = (100 * listos / total) + '%';
+  for (const s of SECCIONES) {
+    const hechos = (s.puntos || []).filter(p => estado.resp[p.id]).length + (s.conteo || []).filter(filaLista).length;
+    $('cuenta-' + s.id).textContent = `${hechos}/${(s.puntos || []).length + (s.conteo || []).length}`;
+  }
+  $('campo-nombre').classList.toggle('pendiente', intento[v] && !hayNombre());
+  $('crear').textContent = estado.creado[v] ? (v === 'cierre' ? 'Ver mensaje' : 'Ver PDF') : VISTAS[v].boton;
+}
+
+const sello = ahora => `${DIAS[ahora.getDay()]} ${dos(ahora.getDate())}/${dos(ahora.getMonth() + 1)} · ${dos(ahora.getHours())}:${dos(ahora.getMinutes())}`;
+const unidadDe = c => (valor(c.id) === '1' && UNA[c.unidad] ? UNA[c.unidad] : c.unidad);
+const conUnidad = c => valor(c.id) + (c.unidad === 'unidades' ? '' : ' ' + unidadDe(c));
+
+/* Mensaje del cierre: primero lo que quedó en No (con su explicación), después el conteo y al final lo que quedó en Sí. */
+function textoCierre(ahora) {
+  const no = [], si = [];
+  for (const p of PUNTOS) {
+    const r = estado.resp[p.id];
+    const nota = (p.detalle === 'siempre' || r === 'no') ? (estado.nota[p.id] || '').trim() : '';
+    (r === 'no' ? no : si).push('- ' + p.texto + (nota ? ': ' + nota : ''));
+  }
+  const queda = CONTEO.map(c => (c.partes
+    ? `- ${c.texto}: ` + c.partes.map(p => `${valor(c.id + '-' + p)} ${p}`).join(' y ')
+    : `- ${c.texto}: ${conUnidad(c)}`));
+  const lineas = [`*Cierre del local* · ${sello(ahora)}`, `Revisó: ${estado.nombre.trim()}`];
+  if (no.length) lineas.push('', `❌ *NO (${no.length})*`, ...no);
+  if (queda.length) lineas.push('', '*Lo que queda*', ...queda);
+  if (si.length) lineas.push('', no.length ? `✅ *SÍ (${si.length})*` : `✅ *Todo en SÍ (${si.length} de ${PUNTOS.length})*`, ...si);
+  const obs = estado.obs.cierre.trim();
+  if (obs) lineas.push('', `Observaciones: ${obs}`);
+  return lineas.join('\n');
+}
+
+/* Inventario como texto (por si el PDF no se puede crear o mandar): los insumos contados por grupo y los que quedaron sin contar. */
+function textoInventario(ahora) {
+  const lineas = [`*Inventario de insumos* · ${sello(ahora)}`, `Contó: ${estado.nombre.trim()}`];
+  const sinContar = [];
+  for (const s of seccionesDe('inventario')) {
+    const contados = [];
+    for (const c of s.conteo) {
+      if (filaLista(c)) contados.push(`- ${c.texto}: ${conUnidad(c)}`); else sinContar.push(c.texto);
+    }
+    if (contados.length) lineas.push('', `*${s.nombre}*`, ...contados);
+  }
+  if (sinContar.length) lineas.push('', `Sin contar (${sinContar.length}): ${sinContar.join(', ')}`);
+  const obs = estado.obs.inventario.trim();
+  if (obs) lineas.push('', `Observaciones: ${obs}`);
+  return lineas.join('\n');
+}
+
+/* PDF del inventario: una hoja A4 con dos columnas y los cuatro grupos de insumos. */
+function hacerPdf(ahora) {
+  if (!window.jspdf) throw new Error('sin jsPDF');
+  const doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' });
+  const M = 14, ANCHO = 210, SEP = 8, COL = (ANCHO - 2 * M - SEP) / 2, ALTO_FILA = 6.2;
+  const TINTA = [43, 29, 22], SUAVE = [102, 86, 74], MARCA = [213, 85, 42], LINEA = [227, 213, 184];
+  const contados = INSUMOS.filter(filaLista).length;
+  const fecha = new Intl.DateTimeFormat('es-CL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(ahora);
+
+  try { doc.addImage(LOGO, 'PNG', M, 10, 18, 18); } catch (e) { /* sin logo, el PDF sale igual */ }
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(20); doc.setTextColor(...TINTA);
+  doc.text('Inventario de insumos', M + 23, 18);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(11); doc.setTextColor(...SUAVE);
+  doc.text(`${fecha.charAt(0).toUpperCase() + fecha.slice(1)} · ${dos(ahora.getHours())}:${dos(ahora.getMinutes())}`, M + 23, 24.5);
+  doc.text(`Contó: ${estado.nombre.trim()}`, M + 23, 30);
+  doc.text(`Contados: ${contados} de ${INSUMOS.length}`, ANCHO - M, 30, { align: 'right' });
+  doc.setDrawColor(...MARCA); doc.setLineWidth(0.9); doc.line(M, 34, ANCHO - M, 34);
+
+  const grupo = (x, y, s) => {
+    doc.setFillColor(...MARCA); doc.rect(x, y, COL, 7, 'F');
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5); doc.setTextColor(255, 255, 255);
+    doc.text(s.nombre.toUpperCase(), x + 2.5, y + 4.9);
+    y += 7;
+    for (const c of s.conteo) {
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(...TINTA);
+      doc.text(c.texto, x + 2.5, y + 4.3);
+      if (filaLista(c)) {
+        doc.setFont('helvetica', 'bold');
+        doc.text(`${valor(c.id)} ${unidadDe(c)}`, x + COL - 2.5, y + 4.3, { align: 'right' });
+      } else {
+        doc.setFont('helvetica', 'italic'); doc.setTextColor(150, 135, 120);
+        doc.text('sin contar', x + COL - 2.5, y + 4.3, { align: 'right' });
+      }
+      doc.setDrawColor(...LINEA); doc.setLineWidth(0.2); doc.line(x, y + ALTO_FILA, x + COL, y + ALTO_FILA);
+      y += ALTO_FILA;
+    }
+    return y + 5;
+  };
+  /* Los grupos se reparten en dos columnas, siempre en la más corta. */
+  let yIzq = 40, yDer = 40;
+  for (const s of seccionesDe('inventario')) {
+    if (yIzq <= yDer) yIzq = grupo(M, yIzq, s); else yDer = grupo(M + COL + SEP, yDer, s);
+  }
+  const obs = estado.obs.inventario.trim();
+  if (obs) {
+    let y = Math.max(yIzq, yDer) + 2;
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5); doc.setTextColor(...TINTA);
+    doc.text('Observaciones', M, y);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(10);
+    doc.text(doc.splitTextToSize(obs, ANCHO - 2 * M), M, y + 5.5);
+  }
+  const nombre = `Inventario Ricopollo ${diaDe(ahora)}.pdf`;
+  const blob = doc.output('blob');
+  soltarPdf();
+  pdf = { archivo: new File([blob], nombre, { type: 'application/pdf' }), url: URL.createObjectURL(blob), nombre };
+}
+
+function soltarPdf() {
+  if (pdf.url) { try { URL.revokeObjectURL(pdf.url); } catch (e) { /* nada */ } }
+  pdf = { archivo: null, url: '', nombre: '' };
+}
+
+function avisar(texto, mal) {
+  $('aviso').classList.toggle('mal', !!mal);
+  $('aviso').textContent = texto;
+}
+
+function pintarMensaje() {
+  const v = estado.vista;
+  if (estado.creado[v] && !completo(v)) estado.creado[v] = false;
+  $('resultado').hidden = !estado.creado[v];
+  if (!estado.creado[v]) return;
+  const esInventario = v === 'inventario';
+  const conPdf = esInventario && !!pdf.archivo;
+  const conTexto = !esInventario || !conPdf || estado.comoTexto;
+  $('h-resultado').textContent = conPdf || !esInventario ? VISTAS[v].titulo : 'Inventario para el grupo';
+  $('res-pdf').hidden = !conPdf;
+  $('res-mensaje').hidden = !conTexto;
+  $('como-texto').hidden = estado.comoTexto;
+  if (conPdf) {
+    $('pdf-nombre').textContent = pdf.nombre;
+    $('descargar').href = pdf.url;
+    $('descargar').setAttribute('download', pdf.nombre);
+    let sePuedeCompartir = false;
+    try { sePuedeCompartir = !!(navigator.canShare && navigator.canShare({ files: [pdf.archivo] })); } catch (e) { sePuedeCompartir = false; }
+    $('compartir').hidden = !sePuedeCompartir;
+    $('descargar').className = 'boton ' + (sePuedeCompartir ? 'secundario' : 'principal');
+  }
+  if (conTexto) {
+    const texto = esInventario ? textoInventario(new Date()) : textoCierre(new Date());
+    const caja = $('mensaje');
+    caja.value = texto;
+    caja.style.height = 'auto';                              // la caja crece para que se vea el mensaje completo
+    caja.style.height = (caja.scrollHeight + 4) + 'px';
+    $('abrir').href = 'https://wa.me/?text=' + encodeURIComponent(texto);
+  }
+}
+
+function pintarVista() {
+  const v = estado.vista;
+  for (const k of Object.keys(VISTAS)) {
+    $('cuerpo-' + k).hidden = k !== v;
+    $('ver-' + k).setAttribute('aria-pressed', String(k === v));
+  }
+  $('guia').textContent = VISTAS[v].guia;
+  document.querySelector('label[for="nombre"]').textContent = VISTAS[v].quien;
+}
+
+function pintarFecha() {
+  const hoy = new Intl.DateTimeFormat('es-CL', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
+  $('fecha-hoy').textContent = hoy.charAt(0).toUpperCase() + hoy.slice(1);
+}
+
+function pintar() {
+  $('nombre').value = estado.nombre;
+  for (const k of Object.keys(VISTAS)) $('obs-' + k).value = estado.obs[k];
+  pintarFecha();
+  pintarVista();
+  for (const p of PUNTOS) pintarPunto(p);
+  for (const c of FILAS) pintarFila(c);
+  pintarMensaje();
+  pintarAvance();
+}
+
+/* Borrador: se guarda en este teléfono para no perder lo anotado si la página se cierra. Vale solo por el día. */
+function guardar() {
+  try { localStorage.setItem(GUARDADO, JSON.stringify(estado)); } catch (e) { /* sin guardado, la página funciona igual */ }
+}
+function leerGuardado() {
+  try {
+    const g = JSON.parse(localStorage.getItem(GUARDADO) || 'null');
+    return g && g.dia === diaDe(new Date()) ? g : null;
+  } catch (e) { return null; }
+}
+
+/* Si cambió el día con la página abierta, parte en blanco. */
+function revisarDia() {
+  if (estado.dia === diaDe(new Date())) return;
+  const v = estado.vista;
+  estado = estadoNuevo();
+  estado.vista = v;
+  intento = { cierre: false, inventario: false };
+  soltarPdf();
+  avisar('', false);
+  pintar();
+  guardar();
+}
+
+function cambiarVista(v) {
+  if (!VISTAS[v] || v === estado.vista) return;
+  estado.vista = v;
+  avisar('', false);
+  pintarVista();
+  pintarMensaje();
+  pintarAvance();
+  guardar();
+  if (location.hash.slice(1) !== v) { try { history.replaceState(null, '', '#' + v); } catch (e) { location.hash = v; } }
+  window.scrollTo({ top: 0, behavior: 'auto' });
+}
+
+/* Primera fila pendiente de la vista, en el orden en que se ve la página. */
+function primeraPendiente(v) {
+  for (const s of seccionesDe(v)) {
+    if (v === 'cierre') for (const p of s.puntos || []) if (!estado.resp[p.id]) return $('punto-' + p.id);
+    for (const c of s.conteo || []) if (v === 'cierre' ? !filaLista(c) : malEscrita(c)) return $('fila-' + c.id);
+  }
+  return v === 'inventario' ? $('fila-' + INSUMOS[0].id) : null;
+}
+
+function crear() {
+  const v = estado.vista;
+  if (!completo(v)) {
+    intento[v] = true;
+    for (const p of PUNTOS) pintarPunto(p);
+    for (const c of FILAS) pintarFila(c);
+    pintarAvance();
+    const destino = hayNombre() ? primeraPendiente(v) : $('campo-nombre');
+    if (destino) destino.scrollIntoView({ block: 'center', behavior: movimiento() });
+    return;
+  }
+  avisar('', false);
+  if (v === 'inventario' && !(estado.creado.inventario && pdf.archivo)) {
+    estado.comoTexto = false;
+    try { hacerPdf(new Date()); }
+    catch (e) { soltarPdf(); avisar('No se pudo crear el PDF. Mándelo como mensaje de texto.', true); }
+  }
+  estado.creado[v] = true;
+  pintarMensaje();
+  pintarAvance();
+  guardar();
+  $('resultado').scrollIntoView({ block: 'start', behavior: movimiento() });
+}
+
+async function compartir() {
+  try {
+    await navigator.share({ files: [pdf.archivo], title: pdf.nombre });
+    avisar('', false);
+  } catch (e) {
+    if (e && e.name === 'AbortError') return;
+    avisar('No se pudo compartir desde aquí. Use Descargar PDF.', true);
+  }
+}
+
+async function copiar() {
+  const caja = $('mensaje');
+  let listo = false;
+  try {
+    await navigator.clipboard.writeText(caja.value);
+    listo = true;
+  } catch (e) {
+    try {
+      caja.focus();
+      caja.select();
+      caja.setSelectionRange(0, caja.value.length);
+      listo = document.execCommand('copy');
+    } catch (e2) { listo = false; }
+  }
+  avisar(listo
+    ? 'Mensaje copiado. Ahora péguelo en el grupo.'
+    : 'No se pudo copiar solo. Mantenga apretado el texto, elija Seleccionar todo y después Copiar.', !listo);
+}
+
+function reiniciar() {
+  const b = $('reiniciar');
+  if (borrarArmado && Date.now() - borrarArmado < 5000) {
+    borrarArmado = 0;
+    b.textContent = TEXTO_BORRAR;
+    const v = estado.vista;
+    estado = estadoNuevo();
+    estado.vista = v;
+    intento = { cierre: false, inventario: false };
+    soltarPdf();
+    avisar('', false);
+    pintar();
+    guardar();
+    window.scrollTo({ top: 0, behavior: movimiento() });
+    return;
+  }
+  borrarArmado = Date.now();
+  b.textContent = 'Toque otra vez para borrar todo';
+  setTimeout(() => {
+    if (borrarArmado && Date.now() - borrarArmado >= 5000) { borrarArmado = 0; b.textContent = TEXTO_BORRAR; }
+  }, 5100);
+}
+
+/* Si cambia algo del inventario después de crear el PDF, hay que crearlo de nuevo. */
+function inventarioCambio() {
+  if (!estado.creado.inventario) return;
+  estado.creado.inventario = false;
+  soltarPdf();
+}
+
+function conectar() {
+  $('lista').addEventListener('click', e => {
+    const b = e.target.closest('.op');
+    if (!b) return;
+    const id = b.closest('.punto').dataset.id;
+    estado.resp[id] = b.dataset.v;
+    pintarPunto(PUNTOS.find(p => p.id === id));
+    pintarMensaje();
+    pintarAvance();
+    guardar();
+  });
+  $('lista').addEventListener('input', e => {
+    const d = e.target.dataset;
+    if (d.nota) {
+      estado.nota[d.nota] = e.target.value;
+    } else if (d.casilla) {
+      estado.conteo[d.casilla] = e.target.value;
+      const fila = FILAS.find(c => casillasDe(c).includes(d.casilla));
+      if (INSUMOS.includes(fila)) inventarioCambio();
+      pintarFila(fila);
+    } else if (d.obs) {
+      estado.obs[d.obs] = e.target.value;
+      if (d.obs === 'inventario') inventarioCambio();
+    } else return;
+    pintarMensaje();
+    pintarAvance();
+    guardar();
+  });
+  /* Con "siguiente" o Enter en una casilla se pasa a la casilla que viene. */
+  $('lista').addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || !e.target.dataset.casilla) return;
+    e.preventDefault();
+    const cajas = [...$('cuerpo-' + estado.vista).querySelectorAll('input[data-casilla]')];
+    const sigue = cajas[cajas.indexOf(e.target) + 1];
+    if (sigue) sigue.focus(); else e.target.blur();
+  });
+  document.querySelector('.vistas').addEventListener('click', e => {
+    const b = e.target.closest('.vista');
+    if (b) cambiarVista(b.dataset.vista);
+  });
+  window.addEventListener('hashchange', () => cambiarVista(location.hash.slice(1)));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) revisarDia(); });
+  $('nombre').addEventListener('input', e => {
+    estado.nombre = e.target.value;
+    inventarioCambio();
+    pintarMensaje();
+    pintarAvance();
+    guardar();
+  });
+  $('crear').addEventListener('click', crear);
+  $('copiar').addEventListener('click', copiar);
+  $('compartir').addEventListener('click', compartir);
+  $('como-texto').addEventListener('click', () => { estado.comoTexto = true; pintarMensaje(); });
+  $('reiniciar').addEventListener('click', reiniciar);
+}
+
+/* Arranque. Si la página se recarga, vuelve con lo que la persona llevaba anotado ese día. */
+function iniciar(guardado) {
+  const g = (guardado && typeof guardado === 'object' && guardado.dia === diaDe(new Date()) ? guardado : null) || leerGuardado() || {};
+  estado = estadoNuevo();
+  estado.nombre = String(g.nombre || '');
+  for (const k of Object.keys(VISTAS)) estado.obs[k] = String((g.obs && g.obs[k]) || '');
+  estado.creado.cierre = !!(g.creado && g.creado.cierre);     // el PDF del inventario se crea de nuevo con el botón
+  for (const p of PUNTOS) {
+    const r = g.resp && g.resp[p.id];
+    if (r === 'si' || r === 'no') estado.resp[p.id] = r;
+    if (g.nota && typeof g.nota[p.id] === 'string') estado.nota[p.id] = g.nota[p.id];
+  }
+  for (const id of FILAS.flatMap(casillasDe)) {
+    if (g.conteo && typeof g.conteo[id] === 'string') estado.conteo[id] = g.conteo[id].slice(0, 9);
+  }
+  const pedida = location.hash.slice(1);
+  estado.vista = VISTAS[pedida] ? pedida : (VISTAS[g.vista] ? g.vista : 'cierre');
+  $('logo').src = LOGO;
+  $('icono').href = LOGO;
+  dibujar();
+  conectar();
+  pintar();
+}
+
+window.claude?.hot?.snapshot(() => estado);
+window.claude?.hot?.ready ? window.claude.hot.ready(iniciar) : iniciar(window.claude?.hot?.data ?? {});
+</script>
+</body>
+</html>
