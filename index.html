@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cierre del local Ricopollo</title>
-<meta name="claude:search" content="Lista de chequeo para el cierre diario de un local de comida y hoja de inventario de insumos de producción. En el cierre cada punto se responde con Sí o No y se anota cuánto queda, y la página arma un mensaje para copiar o abrir en WhatsApp; en el inventario se anota la cantidad de cada insumo y la página arma un PDF para compartir. Es una sola columna pensada para el teléfono, sin usuario ni clave, con los colores naranja y crema del local. También se le dice checklist de cierre, conteo de cierre o inventario de cocina.">
+<meta name="claude:search" content="Lista de chequeo para el cierre diario de un local de comida y hoja de inventario de insumos, bebidas y helados. En el cierre cada punto se responde con Sí o No y se anota cuánto queda, y la página arma un mensaje para copiar o abrir en WhatsApp; en el inventario se anota la cantidad de cada producto y la página arma un PDF para compartir. Es una sola columna pensada para el teléfono, sin usuario ni clave, con los colores naranja y crema del local. También se le dice checklist de cierre, conteo de cierre o inventario de cocina.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#D5552A">
 <link id="icono" rel="icon" type="image/png" href="data:,">
@@ -164,6 +164,19 @@ textarea { resize: vertical; }
 
 /* Secciones y filas */
 .cuerpo { display: flex; flex-direction: column; gap: 22px; }
+.saltos { display: flex; flex-wrap: wrap; gap: 8px; }
+.salto {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1.5px solid var(--linea);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--tinta);
+  font: 700 14.5px/1.1 var(--f-texto);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.seccion { scroll-margin-top: 10px; }
 .seccion h2 {
   display: flex;
   justify-content: space-between;
@@ -367,7 +380,7 @@ textarea { resize: vertical; }
     </div>
     <div class="vistas" role="group" aria-label="Qué va a anotar">
       <button type="button" class="vista" id="ver-cierre" data-vista="cierre" aria-pressed="true">Cierre del día</button>
-      <button type="button" class="vista" id="ver-inventario" data-vista="inventario" aria-pressed="false">Inventario de insumos</button>
+      <button type="button" class="vista" id="ver-inventario" data-vista="inventario" aria-pressed="false">Inventario</button>
     </div>
     <p class="guia" id="guia"></p>
     <div class="campo" id="campo-nombre">
@@ -426,6 +439,9 @@ textarea { resize: vertical; }
      detalle: 'siempre' deja el cuadro de texto a la vista aunque se responda Sí.
    Sección con "conteo": cada producto pide un número.
      unidad (se muestra al lado de la casilla) o partes (por ejemplo A y B, una casilla para cada una). */
+/* Lista de productos que se cuentan por unidad: el id sale del prefijo y del orden (bg1, bg2...). */
+const porUnidad = (prefijo, nombres) => nombres.map((texto, i) => ({ id: prefijo + (i + 1), texto, unidad: 'unidades' }));
+
 const SECCIONES = [
   { id: 'cocina', vista: 'cierre', nombre: 'Cocina', puntos: [
     { id: 'gas', texto: 'Gas cortado' },
@@ -462,7 +478,7 @@ const SECCIONES = [
     { id: 'medidor', texto: 'Foto del medidor de gas enviada al grupo' },
   ] },
 
-  { id: 'abarrotes', vista: 'inventario', nombre: 'Abarrotes y aceites', conteo: [
+  { id: 'abarrotes', vista: 'inventario', nombre: 'Abarrotes y aceites', corto: 'Abarrotes', conteo: [
     { id: 'i-arroz', texto: 'Arroz crudo', unidad: 'kg' },
     { id: 'i-papa-bolsa', texto: 'Papa en bolsa (2,5 kg)', unidad: 'bolsas' },
     { id: 'i-aceite-freir', texto: 'Aceite de freír (bidón 10 L)', unidad: 'bidones' },
@@ -487,7 +503,7 @@ const SECCIONES = [
     { id: 'i-limon', texto: 'Limón', unidad: 'kg' },
     { id: 'i-aceitunas', texto: 'Aceitunas', unidad: 'kg' },
   ] },
-  { id: 'condimentos', vista: 'inventario', nombre: 'Condimentos del marinado', conteo: [
+  { id: 'condimentos', vista: 'inventario', nombre: 'Condimentos del marinado', corto: 'Condimentos', conteo: [
     { id: 'i-adobo', texto: 'Polvos de adobo', unidad: 'kg' },
     { id: 'i-pimenton', texto: 'Pimentón ahumado', unidad: 'kg' },
     { id: 'i-comino', texto: 'Comino', unidad: 'kg' },
@@ -515,6 +531,25 @@ const SECCIONES = [
     { id: 'i-pitilla', texto: 'Pitilla de algodón', unidad: 'conos' },
     { id: 'i-cubiertos', texto: 'Cubiertos', unidad: 'paquetes' },
   ] },
+  /* Bebidas y helados: los productos activos de Fudo. salto: true hace que en el PDF partan en una hoja nueva. */
+  { id: 'bebidas-grandes', vista: 'inventario', salto: true, nombre: 'Bebidas de 1,5 y 3 litros', corto: 'Bebidas grandes', conteo: porUnidad('bg', [
+    'Coca-Cola Original 1,5 L', 'Coca-Cola Original 3 L', 'Coca-Cola Zero 1,5 L', 'Coca-Cola Zero 3 L', 'Fanta Naranja 1,5 L', 'Sprite 1,5 L',
+    'Bilz 1,5 L', 'Pap 1,5 L', 'Pap 3 L', 'Kem Piña 1,5 L', 'Pepsi 1,5 L', 'Limón Soda 1,5 L',
+  ]) },
+  { id: 'bebidas-chicas', vista: 'inventario', nombre: 'Bebidas chicas y latas', corto: 'Bebidas chicas', conteo: porUnidad('bc', [
+    'Coca-Cola Original 591 cc', 'Coca-Cola Zero 591 cc', 'Coca-Cola Original lata 350', 'Coca-Cola Zero lata 350', 'Fanta lata 350', 'Fanta Naranja Zero 350 cc',
+    'Sprite lata 350', 'Sprite Zero lata 350', 'Bilz lata 350', 'Pap lata 350', 'Kem Piña lata 350', 'Pepsi lata 350', 'Pepsi Zero 350 cc', 'Limón Soda lata 350',
+  ]) },
+  { id: 'aguas', vista: 'inventario', nombre: 'Aguas, jugos y energéticas', corto: 'Aguas y jugos', conteo: porUnidad('ba', [
+    'Vital sin gas 1,6 L', 'Vital con gas 1,6 L', 'Vital sin gas 600 cc', 'Vital con gas 600 cc', 'Kapo (variedades)', 'Néctar Vivo (variedades)',
+    'Jumex piña lata 335', 'Jumex mango lata 335', 'Jumex durazno lata 335', 'Gatorade Cool Blue', 'Gatorade frutas tropicales',
+    'Monster normal (negra)', 'Monster sin azúcar (blanca)', 'Red Bull normal 475 ml', 'Red Bull sin azúcar 250 ml', 'Vaso plástico',
+  ]) },
+  { id: 'helados', vista: 'inventario', nombre: 'Helados', conteo: porUnidad('h', [
+    'Centella', 'Cola de tigre', 'Fini', 'Trululu', 'Bilz y Pap', 'Kriko frutilla', 'Chocolito', 'Egocéntrico', 'Crazy helado Flocos', 'Crazy helado frambuesa',
+    'Crazy Sand vainilla', 'Mega frambuesa', 'Mega Sahne-Nuss', 'Cassata tres leches', 'Cassata brick', 'Charlot Sahne-Nuss',
+    'La Cremería dulce de leche brownie', 'La Cremería dulce de frambuesa',
+  ]) },
 ];
 
 /* Texto de cada vista */
@@ -526,7 +561,7 @@ const VISTAS = {
     titulo: 'Mensaje para el grupo',
   },
   inventario: {
-    guia: 'Anote cuánto hay de cada insumo. Si no queda, ponga 0; lo que deje en blanco sale como sin contar. Al final se arma un PDF para mandarlo por WhatsApp. El pollo, el costillar, el arroz cocido y la papa se anotan en el cierre del día.',
+    guia: 'Anote cuánto hay de cada producto: insumos, bebidas y helados. Si no queda, ponga 0; lo que deje en blanco sale como sin contar. Al final se arma un PDF para mandarlo por WhatsApp. El pollo, el costillar, el arroz cocido y la papa se anotan en el cierre del día.',
     quien: '¿Quién cuenta?',
     boton: 'Crear PDF',
     titulo: 'PDF del inventario',
@@ -609,6 +644,7 @@ function filaConteo(c) {
 function dibujar() {
   $('lista').innerHTML = Object.keys(VISTAS).map(v => `
     <div class="cuerpo ${v}" id="cuerpo-${v}">
+      ${seccionesDe(v).length > 5 ? `<nav class="saltos" aria-label="Ir a un grupo">${seccionesDe(v).map(s => `<button type="button" class="salto" data-ir="h-${s.id}">${s.corto || s.nombre}</button>`).join('')}</nav>` : ''}
       ${seccionesDe(v).map(s => `
       <section class="seccion" aria-labelledby="h-${s.id}">
         <h2 id="h-${s.id}">${s.nombre}<span class="cuenta" id="cuenta-${s.id}"></span></h2>
@@ -713,7 +749,7 @@ function textoCierre(ahora) {
 
 /* Inventario como texto (por si el PDF no se puede crear o mandar): los insumos contados por grupo y los que quedaron sin contar. */
 function textoInventario(ahora) {
-  const lineas = [`*Inventario de insumos* · ${sello(ahora)}`, `Contó: ${estado.nombre.trim()}`];
+  const lineas = [`*Inventario* · ${sello(ahora)}`, `Contó: ${estado.nombre.trim()}`];
   const sinContar = [];
   for (const s of seccionesDe('inventario')) {
     const contados = [];
@@ -728,56 +764,74 @@ function textoInventario(ahora) {
   return lineas.join('\n');
 }
 
-/* PDF del inventario: una hoja A4 con dos columnas y los cuatro grupos de insumos. */
+/* PDF del inventario: hojas A4 con dos columnas. Los grupos van uno debajo del otro;
+   el grupo que no cabe entero pasa a la columna siguiente o a otra hoja. */
 function hacerPdf(ahora) {
   if (!window.jspdf) throw new Error('sin jsPDF');
   const doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' });
-  const M = 14, ANCHO = 210, SEP = 8, COL = (ANCHO - 2 * M - SEP) / 2, ALTO_FILA = 6.2;
+  const M = 14, ANCHO = 210, FONDO = 282, SEP = 8, COL = (ANCHO - 2 * M - SEP) / 2, FILA = 6.2, BANDA = 7, AIRE = 5;
   const TINTA = [43, 29, 22], SUAVE = [102, 86, 74], MARCA = [213, 85, 42], LINEA = [227, 213, 184];
   const contados = INSUMOS.filter(filaLista).length;
   const fecha = new Intl.DateTimeFormat('es-CL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(ahora);
+  const cuando = `${fecha.charAt(0).toUpperCase() + fecha.slice(1)} · ${dos(ahora.getHours())}:${dos(ahora.getMinutes())}`;
 
   try { doc.addImage(LOGO, 'PNG', M, 10, 18, 18); } catch (e) { /* sin logo, el PDF sale igual */ }
   doc.setFont('helvetica', 'bold'); doc.setFontSize(20); doc.setTextColor(...TINTA);
-  doc.text('Inventario de insumos', M + 23, 18);
+  doc.text('Inventario', M + 23, 18);
   doc.setFont('helvetica', 'normal'); doc.setFontSize(11); doc.setTextColor(...SUAVE);
-  doc.text(`${fecha.charAt(0).toUpperCase() + fecha.slice(1)} · ${dos(ahora.getHours())}:${dos(ahora.getMinutes())}`, M + 23, 24.5);
+  doc.text(cuando, M + 23, 24.5);
   doc.text(`Contó: ${estado.nombre.trim()}`, M + 23, 30);
   doc.text(`Contados: ${contados} de ${INSUMOS.length}`, ANCHO - M, 30, { align: 'right' });
   doc.setDrawColor(...MARCA); doc.setLineWidth(0.9); doc.line(M, 34, ANCHO - M, 34);
 
-  const grupo = (x, y, s) => {
-    doc.setFillColor(...MARCA); doc.rect(x, y, COL, 7, 'F');
+  let columna = 0, y = 40;
+  const arriba = () => (doc.getNumberOfPages() === 1 ? 40 : 20);
+  const x = () => M + columna * (COL + SEP);
+  const otraHoja = () => { doc.addPage(); columna = 0; y = arriba(); };
+  const otraColumna = () => { if (columna === 0) { columna = 1; y = arriba(); } else otraHoja(); };
+  const banda = texto => {
+    doc.setFillColor(...MARCA); doc.rect(x(), y, COL, BANDA, 'F');
     doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5); doc.setTextColor(255, 255, 255);
-    doc.text(s.nombre.toUpperCase(), x + 2.5, y + 4.9);
-    y += 7;
+    doc.text(texto, x() + 2.5, y + 4.9);
+    y += BANDA;
+  };
+  for (const s of seccionesDe('inventario')) {
+    const alto = BANDA + s.conteo.length * FILA;
+    if (s.salto && !(columna === 0 && y === arriba())) otraHoja();
+    else if (y + alto > FONDO && y > arriba()) otraColumna();
+    banda(s.nombre.toUpperCase());
     for (const c of s.conteo) {
+      if (y + FILA > FONDO) { otraColumna(); banda(s.nombre.toUpperCase() + ' (SIGUE)'); }
       doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(...TINTA);
-      doc.text(c.texto, x + 2.5, y + 4.3);
+      doc.text(c.texto, x() + 2.5, y + 4.3);
       if (filaLista(c)) {
         doc.setFont('helvetica', 'bold');
-        doc.text(`${valor(c.id)} ${unidadDe(c)}`, x + COL - 2.5, y + 4.3, { align: 'right' });
+        doc.text(conUnidad(c), x() + COL - 2.5, y + 4.3, { align: 'right' });
       } else {
         doc.setFont('helvetica', 'italic'); doc.setTextColor(150, 135, 120);
-        doc.text('sin contar', x + COL - 2.5, y + 4.3, { align: 'right' });
+        doc.text('sin contar', x() + COL - 2.5, y + 4.3, { align: 'right' });
       }
-      doc.setDrawColor(...LINEA); doc.setLineWidth(0.2); doc.line(x, y + ALTO_FILA, x + COL, y + ALTO_FILA);
-      y += ALTO_FILA;
+      doc.setDrawColor(...LINEA); doc.setLineWidth(0.2); doc.line(x(), y + FILA, x() + COL, y + FILA);
+      y += FILA;
     }
-    return y + 5;
-  };
-  /* Los grupos se reparten en dos columnas, siempre en la más corta. */
-  let yIzq = 40, yDer = 40;
-  for (const s of seccionesDe('inventario')) {
-    if (yIzq <= yDer) yIzq = grupo(M, yIzq, s); else yDer = grupo(M + COL + SEP, yDer, s);
+    y += AIRE;
   }
   const obs = estado.obs.inventario.trim();
   if (obs) {
-    let y = Math.max(yIzq, yDer) + 2;
-    doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5); doc.setTextColor(...TINTA);
-    doc.text('Observaciones', M, y);
     doc.setFont('helvetica', 'normal'); doc.setFontSize(10);
-    doc.text(doc.splitTextToSize(obs, ANCHO - 2 * M), M, y + 5.5);
+    const renglones = doc.splitTextToSize(obs, COL - 2);
+    if (y + 10 + renglones.length * 4.6 > FONDO) otraColumna();
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5); doc.setTextColor(...TINTA);
+    doc.text('Observaciones', x(), y + 4);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(10);
+    doc.text(renglones, x(), y + 9.5);
+  }
+  const hojas = doc.getNumberOfPages();
+  for (let h = 1; h <= hojas; h++) {
+    doc.setPage(h);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...SUAVE);
+    if (h > 1) doc.text(`Inventario · ${cuando} · Contó: ${estado.nombre.trim()}`, M, 13);
+    if (hojas > 1) doc.text(`Hoja ${h} de ${hojas}`, ANCHO - M, 290, { align: 'right' });
   }
   const nombre = `Inventario Ricopollo ${diaDe(ahora)}.pdf`;
   const blob = doc.output('blob');
@@ -982,6 +1036,8 @@ function inventarioCambio() {
 
 function conectar() {
   $('lista').addEventListener('click', e => {
+    const ir = e.target.closest('.salto');
+    if (ir) { $(ir.dataset.ir).closest('.seccion').scrollIntoView({ block: 'start', behavior: 'auto' }); return; }
     const b = e.target.closest('.op');
     if (!b) return;
     const id = b.closest('.punto').dataset.id;
